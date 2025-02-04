@@ -39,6 +39,10 @@
 #ifdef RDK_ONEWIFI
 #include "harvester_rbus_api.h"
 #endif
+#ifdef CORE_NET_LIB
+#include <libnet.h>
+#include <ctype.h>
+#endif
 
 ULONG RISReportingPeriodDefault = DEFAULT_POLLING_INTERVAL;
 ULONG RISPollingPeriodDefault = DEFAULT_REPORTING_INTERVAL;
@@ -335,7 +339,6 @@ int getRadioBssid(int radioIndex, char* radio_BSSID)
     }
 #else
         char radioIfName[128] = {0};
-        FILE *f = NULL;
         #ifdef RDK_ONEWIFI
              snprintf(bufferRIR, sizeof(bufferRIR), "Device.WiFi.Radio.%d.Name", radioIndex+1);
              ret = rbus_getStringValue((char*)&radioIfName, bufferRIR);
@@ -349,6 +352,23 @@ int getRadioBssid(int radioIndex, char* radio_BSSID)
         }
         else
         {
+#ifdef CORE_NET_LIB
+            libnet_status result_mac = CNL_STATUS_FAILURE;
+            result_mac = interface_get_mac(radioIfName, radio_BSSID, 19);
+            if (result_mac == CNL_STATUS_SUCCESS)
+            {
+                for (char *p = radio_BSSID; *p; p++)
+                {
+                    *p = toupper((unsigned char)*p);
+                }
+                CcspHarvesterTrace(("RDK_LOG_INFO, MAC address fetched for Interface [%s] via corenet api: [%s] \n", radioIfName, (radio_BSSID[0] == '\0') ? "NULL" : radio_BSSID));
+            }
+            else
+            {
+                CcspHarvesterTrace(("RDK_LOG_ERROR, Harvester %s : Failed to get MAC address via CoreNetLib api \n", __FUNCTION__));
+            }
+#else
+            FILE *f = NULL;
             f = v_secure_popen("r","ifconfig -a %s | grep HWaddr | awk '{print $5}' | cut -c -17", radioIfName);
             if(f == NULL)
             {
@@ -361,6 +381,7 @@ int getRadioBssid(int radioIndex, char* radio_BSSID)
             {
                 CcspHarvesterTrace(("RDK_LOG_ERROR, Harvester %s : Error closing command pipe! ret : [%d] \n",__FUNCTION__ , ret));
             }
+#endif
         }
 #endif
     }
