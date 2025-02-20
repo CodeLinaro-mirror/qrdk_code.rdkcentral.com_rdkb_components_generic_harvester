@@ -211,11 +211,8 @@ EXPECT_CALL(*g_safecLibMock, _strcpy_s_chk(_, _, _, _)).Times(1).WillOnce(Return
     // For instance, you could check if logging or health checking was done as expected.
 }
 
-TEST_F(HarvesterTestFixture, check_ethernet_wan_status_SyscfgInitSuccess) {
+TEST_F(HarvesterTestFixture, check_ethernet_wan_status_SyscfgGetSuccess) {
 
-    EXPECT_CALL(*g_syscfgMock, syscfg_init()).Times(1)
-        .WillOnce(Return(0));
-        
     EXPECT_CALL(*g_syscfgMock, syscfg_get(_, _, _, _))
      .Times(1)
     .WillOnce(Invoke([](const char*, const char*, char* out_value, int) {
@@ -233,10 +230,11 @@ TEST_F(HarvesterTestFixture, check_ethernet_wan_status_SyscfgInitSuccess) {
         
     EXPECT_CALL(*g_anscDebugMock, Ccsplog3(_, _)).Times(1);
         
-    check_ethernet_wan_status();
+    int status = check_ethernet_wan_status();
+    EXPECT_EQ(status,CCSP_SUCCESS);
 
 }
-TEST_F(HarvesterTestFixture, check_ethernet_wan_status_SyscfgInitFail) {
+TEST_F(HarvesterTestFixture, check_ethernet_wan_status_SyscfgGetFailure) {
 
     componentStruct_t mockComponent;
     mockComponent.componentName = "testComponent";
@@ -250,10 +248,12 @@ TEST_F(HarvesterTestFixture, check_ethernet_wan_status_SyscfgInitFail) {
     
     int val_size = 1;
      parameterValStruct_t* parametervalPtr = &parameterval[0];
-     
-    EXPECT_CALL(*g_syscfgMock, syscfg_init()).Times(1)
-   .WillOnce(Return(-1));
 
+       
+   EXPECT_CALL(*g_syscfgMock, syscfg_get(_, _, _, _))
+        .Times(1)
+        .WillOnce(Return(-1)); 
+     
     EXPECT_CALL(*g_safecLibMock, _sprintf_s_chk(_, _, _, _)).Times(3)
         .WillRepeatedly(Return(EOK));
 
@@ -275,16 +275,18 @@ TEST_F(HarvesterTestFixture, check_ethernet_wan_status_SyscfgInitFail) {
     EXPECT_CALL(*g_anscDebugMock, Ccsplog3(_, _)).Times(5);
         
     EXPECT_CALL(*g_baseapiMock, CcspBaseIf_discComponentSupportingNamespace(_, _, _, _, _, _))
-        .WillOnce(Invoke([&](void* bus_handle, const char* path, const char* objName, const char* prefix,
-                             componentStruct_t*** ppComponents, int* size) {
-            *ppComponents = mockComponents;
-            *size = 2;
-            return CCSP_SUCCESS;
-        }));
+    .WillOnce(Invoke([&](void* bus_handle, const char* path, const char* objName, const char* prefix,
+                         componentStruct_t*** ppComponents, int* size) {
+        *ppComponents = mockComponents;
+        *size = 1;
+        return CCSP_SUCCESS;
+    }));
+
         
     EXPECT_CALL(*g_baseapiMock, free_componentStruct_t(_, _, _)).Times(1);
       
-    check_ethernet_wan_status();
+    int status = check_ethernet_wan_status();
+    EXPECT_EQ(status,CCSP_SUCCESS);
 }
 
 
@@ -292,10 +294,7 @@ TEST_F(HarvesterTestFixture, GetMacFromSysevent) {
 
     char deviceMACValue[32] = "00:11:22:33:44:55"; 
     char expectedMac[] = "00:11:22:33:44:55"; 
-
-    EXPECT_CALL(*g_syscfgMock, syscfg_init()).Times(1)
-        .WillOnce(Return(0));
-        
+  
     EXPECT_CALL(*g_utopiaMock, s_sysevent_connect(testing::_)).WillOnce(testing::Return(0));
         
     EXPECT_CALL(*g_syscfgMock, syscfg_get(_, _, _, _))

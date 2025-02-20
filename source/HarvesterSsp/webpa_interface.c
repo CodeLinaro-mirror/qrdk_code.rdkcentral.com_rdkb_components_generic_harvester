@@ -372,9 +372,7 @@ STATIC int check_ethernet_wan_status()
     int is_WAN_Enabled = -1;
     int ind = -1;
     
-    if(0 == syscfg_init())
-    {
-        if (( 0 == syscfg_get( NULL, "eth_wan_enabled", isEthEnabled, sizeof(isEthEnabled))) && (isEthEnabled[0] != '\0' ) )
+    if (( 0 == syscfg_get( NULL, "eth_wan_enabled", isEthEnabled, sizeof(isEthEnabled))) && (isEthEnabled[0] != '\0' ) )
         {
            rc = strcmp_s("true", strlen("true"),isEthEnabled,&ind);
            ERR_CHK(rc);
@@ -384,7 +382,6 @@ STATIC int check_ethernet_wan_status()
               ret = CCSP_SUCCESS;
            } 			  
         }
-    }
     else
     {
         waitForEthAgentComponentReady();
