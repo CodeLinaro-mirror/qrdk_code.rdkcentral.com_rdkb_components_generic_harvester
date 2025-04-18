@@ -89,6 +89,7 @@ enum channel_bandwidth_e {
     MHZ80,
     MHZ80_80,
     MHZ160,
+    MHZ320,
 };
 
 typedef struct {
@@ -101,7 +102,8 @@ RADIO_OPERATING_CHANNEL_BANDWIDTH radio_operating_channel_bandwidth_table[] = {
     { "40MHz",MHZ40 },
     { "80MHz", MHZ80 },
     { "80_80MHz",MHZ80_80 },
-    { "160MHz",	MHZ160 }
+    { "160MHz",	MHZ160 },
+    { "320MHz",	MHZ320 }
 };
 
 int get_radiOperatingChannelBandwidth_from_name(char *name, enum channel_bandwidth_e *type_ptr)
@@ -660,6 +662,11 @@ void harvester_report_radiotraffic(struct radiotrafficdata *ptr)
          {
             CcspHarvesterConsoleTrace(("RDK_LOG_DEBUG, operating_channel_bandwidth = \"%s\"\n", "160MHz, set to _160MHz" ));
             avro_value_set_enum(&optional, avro_schema_enum_get_by_name(avro_value_get_schema(&optional), "_160MHz"));
+         }
+         else if(type == MHZ320)
+         {
+            CcspHarvesterConsoleTrace(("RDK_LOG_DEBUG, operating_channel_bandwidth = \"%s\"\n", "320MHz, set to _320MHz" ));
+            avro_value_set_enum(&optional, avro_schema_enum_get_by_name(avro_value_get_schema(&optional), "_320MHz"));
          }
       }
       else
