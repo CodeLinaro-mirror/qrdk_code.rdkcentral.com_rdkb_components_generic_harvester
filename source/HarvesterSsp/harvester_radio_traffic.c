@@ -632,8 +632,12 @@ void* StartRadioTrafficHarvesting( void *arg )
         SetRISOverrideTTL(currentRISReportingPeriod);
     }
 
+#if defined(_SR213_PRODUCT_REQ_) || defined(_HUB4_PRODUCT_REQ_)
+    /* Polling should continue whenever RadioInterfaceStatistics.Enabled is set to true. */
+    while (GetRISHarvestingStatus()) {
+#else
     while (!ret && GetRISHarvestingStatus()) {
-
+#endif
         ULONG output = 0;
         int k = 0;
 
